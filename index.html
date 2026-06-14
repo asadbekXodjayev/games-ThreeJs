@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NEONFALL — A Scroll-Driven Arcade</title>
+  <meta name="description"
+    content="NEONFALL is a scroll-driven 3D arcade journey — boot screen to neon world hub to low-poly level dioramas to a playable arena, built with Three.js." />
+  <meta name="theme-color" content="#0d0717" />
+
+  <!-- Open Graph / social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="NEONFALL — A Scroll-Driven Arcade" />
+  <meta property="og:description"
+    content="Boot → world hub → neon level dioramas → a playable arena. A Three.js experience." />
+  <meta property="og:image" content="/og/cover.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%230d0717'/%3E%3Cpath d='M16 14 L16 34 M16 14 L30 34 M30 14 L30 34' fill='none' stroke='%23ff2e88' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='16' r='2.6' fill='%2326ffd1'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Sora:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet" />
+</head>
+
+<body data-route="home">
+  <!-- Fixed 3D stage -->
+  <div id="app" aria-hidden="true"></div>
+  <div id="scanlines" aria-hidden="true"></div>
+  <div id="grain" aria-hidden="true"></div>
+
+  <!-- ===================== TOP HUD ===================== -->
+  <header class="hud hud-top">
+    <a class="brand" href="/" data-route-link aria-label="Neonfall — home">
+      <svg viewBox="0 0 48 48" width="32" height="32" aria-hidden="true">
+        <path d="M14 12 L14 36 M14 12 L30 36 M30 12 L30 36" fill="none" stroke="currentColor"
+          stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span class="brand-word">NEONFALL</span>
+    </a>
+
+    <nav class="nav" aria-label="Stages">
+      <a class="nav-item is-active" id="nav-home" href="/" data-route-link>01 · Boot</a>
+      <a class="nav-item" id="nav-worlds" href="/worlds" data-route-link>02 · Hub</a>
+      <a class="nav-item" id="nav-level-01" href="/level-01" data-route-link>03 · Spire</a>
+      <a class="nav-item" id="nav-level-02" href="/level-02" data-route-link>04 · Undergrid</a>
+      <a class="nav-item" id="nav-arena" href="/arena" data-route-link>05 · Arena</a>
+    </nav>
+
+    <a class="ghost-btn" href="/about" data-route-link>About</a>
+  </header>
+
+  <!-- progress rail -->
+  <div class="rail" aria-hidden="true">
+    <span class="rail-fill" id="rail-fill"></span>
+  </div>
+
+  <!-- bottom telemetry -->
+  <footer class="hud hud-bottom">
+    <span class="tele" id="tele-chapter">01 / BOOT SEQUENCE</span>
+    <span class="tele tele-mid" id="tele-readout">SCORE 000000 · COMBO x0</span>
+    <button class="motion-toggle" id="motion-toggle" type="button" aria-pressed="false">
+      MOTION <span id="motion-state">[FULL]</span>
+    </button>
+  </footer>
+
+  <!-- ===================== SCROLL NARRATIVE ===================== -->
+  <main id="scroll">
+    <!-- 01 — Boot / hero -->
+    <section class="chapter" id="ch-home" data-slug="/" data-chapter="0">
+      <div class="copy copy-center hero">
+        <p class="eyebrow reveal">INSERT COIN · 2026 · SCROLL TO BOOT</p>
+        <h1 class="hero-title reveal">NEON<span class="hero-thin">FALL</span></h1>
+        <p class="hero-sub reveal">A machine waking up. Scroll, and the grid powers on around you.</p>
+        <span class="scroll-cue reveal" aria-hidden="true">▼</span>
+      </div>
+    </section>
+
+    <!-- 02 — World hub -->
+    <section class="chapter" id="ch-worlds" data-slug="/worlds" data-chapter="1">
+      <div class="copy copy-left">
+        <p class="kicker">02 — WORLD HUB</p>
+        <h2 class="lede">Pick a world. The grid remembers.</h2>
+        <p class="body">Three nodes hover over the hub plane, each a portal into its own neon biome.
+          The camera drifts between them while the floor pulses to the same clock that drives the
+          score — your route through the arcade, laid out in light.</p>
+      </div>
+    </section>
+
+    <!-- 03 — Level 01 / Neon Spire -->
+    <section class="chapter" id="ch-level-01" data-slug="/level-01" data-chapter="2">
+      <div class="copy copy-right">
+        <p class="kicker">03 — LEVEL 01 · NEON SPIRE</p>
+        <h2 class="lede">Climb a tower that builds itself.</h2>
+        <p class="body">A low-poly spire assembles block by block as you descend the scroll —
+          emissive ledges, drifting motes, a skyline of stacked geometry. The camera spirals the
+          structure while it grows past the horizon.</p>
+      </div>
+    </section>
+
+    <!-- 04 — Level 02 / Undergrid -->
+    <section class="chapter" id="ch-level-02" data-slug="/level-02" data-chapter="3">
+      <div class="copy copy-left">
+        <p class="kicker">04 — LEVEL 02 · UNDERGRID</p>
+        <h2 class="lede">Drop below into the wireframe deep.</h2>
+        <p class="body">The world flips and the camera dives under the floor into a humming
+          wireframe cavern — instanced pylons marching to the horizon, particle data streaming up
+          the columns. Same engine, different gravity.</p>
+      </div>
+    </section>
+
+    <!-- 05 — Arena (signature, playable) -->
+    <section class="chapter" id="ch-arena" data-slug="/arena" data-chapter="4">
+      <div class="copy copy-left arena-copy">
+        <p class="kicker">05 — THE ARENA</p>
+        <h2 class="lede">Take the stick.</h2>
+        <p class="body">Move your cursor — or arrow keys / WASD — to fly the scout ship around the
+          reticle. Sweep it through the drifting orbs to bank score and build your combo. This part
+          isn't a cutscene. It's yours.</p>
+      </div>
+      <!-- Signature: the arena reticle + live score -->
+      <div class="reticle" id="reticle" role="group" aria-label="Arena playfield">
+        <svg class="reticle-ring" viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(244,236,255,.10)" stroke-width="1.5" />
+          <circle class="reticle-arc" id="reticle-arc" cx="100" cy="100" r="92" fill="none"
+            stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+        <div class="reticle-core">
+          <span class="reticle-label">COMBO</span>
+          <span class="reticle-combo" id="reticle-combo">x0</span>
+          <span class="reticle-score" id="reticle-score">000000</span>
+        </div>
+        <p class="reticle-hint" id="reticle-hint">▲▼◀▶ / DRAG TO FLY</p>
+      </div>
+    </section>
+
+    <!-- 06 — Leaderboard / credits outro -->
+    <section class="chapter" id="ch-outro" data-slug="/outro" data-chapter="5">
+      <div class="copy copy-center outro">
+        <p class="kicker reveal">06 — HIGH SCORES</p>
+        <ul class="board-grid" id="board-grid"></ul>
+        <a class="cta reveal" href="/about" data-route-link>The build &amp; credits ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== ABOUT (overlay page) ===================== -->
+  <section id="about" class="page" aria-hidden="true">
+    <div class="page-inner">
+      <p class="kicker reveal">ABOUT THIS BUILD</p>
+      <h1 class="page-title reveal">An arcade,<br />compiled in the browser.</h1>
+      <div class="page-cols reveal">
+        <p class="body">NEONFALL is a scroll-driven Three.js experience: one continuous timeline
+          where scroll position boots the machine, flies the hub, assembles two low-poly worlds, and
+          hands you a genuinely playable arena. No stock screenshots — every world is real geometry,
+          lit with emissive neon and bloom.</p>
+        <ul class="page-facts">
+          <li><strong>three.js + GSAP + Lenis</strong><span>RENDER · MOTION · SCROLL</span></li>
+          <li><strong>Emissive + UnrealBloom</strong><span>NEON GLOW PIPELINE</span></li>
+          <li><strong>Adaptive DPR + InstancedMesh</strong><span>SMOOTH ON MOBILE</span></li>
+        </ul>
+      </div>
+      <a class="cta reveal" href="/" data-route-link>← Back to the grid</a>
+    </div>
+  </section>
+
+  <!-- ===================== LOADER ===================== -->
+  <div id="loader">
+    <p class="loader-word">NEONFALL</p>
+    <div class="loader-bar"><span class="loader-fill" id="loader-fill"></span></div>
+    <p class="loader-pct"><span id="loader-num">0</span><span class="loader-unit">% LOADED</span></p>
+  </div>
+
+  <noscript>
+    <p style="color:#fff;padding:2rem;font-family:monospace">NEONFALL is an interactive 3D experience
+      and needs JavaScript enabled.</p>
+  </noscript>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>
