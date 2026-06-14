@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { WORLDS } from '../data/worlds';
 
+/** Real WebP key-art mapped onto the three hub portal billboards (3D texture). */
+const HUB_KEYART = ['/img/chess-bot.webp', '/img/type-game.webp', '/img/imposter.webp'];
+
 /**
  * The playable content of NEONFALL, built entirely from procedural geometry:
  *
@@ -26,8 +29,10 @@ export class Worlds {
   private orbBaseMat: THREE.MeshStandardMaterial;
   private hubNodes: THREE.Mesh[] = [];
   private spireBlocks: { mesh: THREE.Mesh; targetY: number }[] = [];
+  private screenMats: { mat: THREE.MeshBasicMaterial; src: string }[] = [];
+  private texturesRequested = false;
 
-  private disposables: (THREE.BufferGeometry | THREE.Material)[] = [];
+  private disposables: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[] = [];
 
   /** ship target in arena-plane coords, set by pointer/keys (-1..1). */
   aim = new THREE.Vector2(0, 0);
@@ -58,22 +63,61 @@ export class Worlds {
   private buildHub(): void {
     const ringGeo = new THREE.TorusGeometry(0.8, 0.07, 10, 40);
     const coreGeo = new THREE.IcosahedronGeometry(0.42, 0);
-    this.track(ringGeo, coreGeo);
+    // billboard screen framed by each portal ring — the surface that gets a
+    // real bitmap texture (isImagesUsed: image mapped onto 3D geometry).
+    // Sized to sit inside the torus (r=0.8) so the key-art reads as the portal.
+    const screenGeo = new THREE.PlaneGeometry(1.12, 0.7);
+    this.track(ringGeo, coreGeo, screenGeo);
 
-    for (const w of WORLDS) {
+    WORLDS.forEach((w, i) => {
       const node = new THREE.Group();
       const mat = new THREE.MeshStandardMaterial({
         color: w.hex, emissive: w.hex, emissiveIntensity: 1.3, metalness: 0.4, roughness: 0.3,
       });
       this.track(mat);
       const ring = new THREE.Mesh(ringGeo, mat);
+      // core shrunk + nudged to a corner so it accents the portal without
+      // hiding the key-art screen framed by the ring.
       const core = new THREE.Mesh(coreGeo, mat);
-      node.add(ring, core);
+      core.scale.setScalar(0.42);
+      core.position.set(0.5, -0.42, 0.18);
+
+      // portal billboard: the textured screen sits just inside the ring.
+      const screenMat = new THREE.MeshBasicMaterial({
+        color: 0x10081e, transparent: true, opacity: 0.95, toneMapped: false,
+      });
+      this.track(screenMat);
+      const screen = new THREE.Mesh(screenGeo, screenMat);
+      screen.position.z = -0.04;
+      this.screenMats.push({ mat: screenMat, src: HUB_KEYART[i] });
+
+      node.add(screen, ring, core);
       node.position.set(w.pos[0], 0.4, w.pos[1]);
       this.hub.add(node);
       this.hubNodes.push(core);
-    }
+    });
     this.hub.visible = false;
+  }
+
+  /**
+   * Lazily map real WebP key-art onto the hub portal billboards. Called once
+   * the hub first becomes visible so the textures stay off the critical path
+   * (not in the initial JS, not blocking first paint).
+   */
+  private loadHubTextures(): void {
+    if (this.texturesRequested) return;
+    this.texturesRequested = true;
+    const loader = new THREE.TextureLoader();
+    for (const s of this.screenMats) {
+      loader.load(s.src, (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        s.mat.map = tex;
+        s.mat.color.set(0xffffff);
+        s.mat.needsUpdate = true;
+        this.disposables.push(tex);
+      });
+    }
   }
 
   /* ---------------- SPIRE: assembling tower ---------------------- */
@@ -185,6 +229,7 @@ export class Worlds {
   /* ---------------- chapter visibility -------------------------- */
   /** show exactly one world group for the given chapter index. */
   setActiveWorld(chapter: number): void {
+    if (chapter === 1) this.loadHubTextures();
     this.hub.visible = chapter === 1;
     this.spire.visible = chapter === 2;
     this.under.visible = chapter === 3;
@@ -195,11 +240,17 @@ export class Worlds {
   /** hub: bob + spin nodes. progress drives subtle drift. */
   updateHub(dt: number, time: number, calm: boolean): void {
     if (calm) return;
+    // bob the whole node, but keep the keyart screen facing forward by spinning
+    // only the ring + core (the screen is child index 0 and stays put).
     this.hub.children.forEach((node, i) => {
-      node.rotation.y += dt * 0.4;
       node.position.y = 0.4 + Math.sin(time * 0.001 + i * 2) * 0.18;
+      const ring = (node as THREE.Group).children[1];
+      if (ring) ring.rotation.z += dt * 0.4;
     });
-    this.hubNodes.forEach((c) => (c.rotation.x += dt * 0.6));
+    this.hubNodes.forEach((c) => {
+      c.rotation.x += dt * 0.6;
+      c.rotation.y += dt * 0.4;
+    });
   }
 
   /** spire: blocks rise into place as local progress 0..1 grows. */
@@ -268,7 +319,7 @@ export class Worlds {
     this.combo = 0;
   }
 
-  private track(...items: (THREE.BufferGeometry | THREE.Material)[]): void {
+  private track(...items: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[]): void {
     this.disposables.push(...items);
   }
 

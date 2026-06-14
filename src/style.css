@@ -346,6 +346,101 @@ body::after {
   margin-top: 1.3rem;
 }
 
+/* ============================================================
+   CABINET gallery — real WebP key-art (isImagesUsed)
+   ============================================================ */
+.cabinets {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-left: auto;
+  width: min(38vw, 30rem);
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.cabinets-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  margin-bottom: 1rem;
+  transition: color 0.5s var(--ease);
+}
+
+.cab-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.7rem;
+}
+
+.cab {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 5px;
+  background: rgba(13, 7, 23, 0.6);
+  pointer-events: auto;
+  transition: opacity 0.8s var(--ease), transform 0.8s var(--ease),
+    border-color 0.4s var(--ease);
+}
+
+/* let the first card span both columns as a feature plate */
+.cab:first-child {
+  grid-column: 1 / -1;
+}
+
+.cab:hover {
+  border-color: var(--accent);
+}
+
+.cab img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  filter: saturate(1.05) contrast(1.03);
+}
+
+.cab::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 45%, rgba(13, 7, 23, 0.86) 100%);
+}
+
+.cab-meta {
+  position: absolute;
+  left: 0.65rem;
+  bottom: 0.55rem;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.cab-meta strong {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  color: var(--paper);
+}
+
+.cab-meta span {
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  transition: color 0.5s var(--ease);
+}
+
 /* leaderboard ----------------------------------------------------- */
 .outro {
   max-width: 54rem;
@@ -619,6 +714,32 @@ body::after {
 /* ============================================================
    responsive
    ============================================================ */
+@media (max-width: 1024px) {
+  /* On tablet/phone the cabinet gallery takes over the worlds chapter so it
+     never crowds the copy. The copy fades to a compact header at the top. */
+  #ch-worlds {
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: 0;
+  }
+
+  #ch-worlds .copy {
+    position: static;
+    height: auto;
+    min-height: 0;
+    padding-top: 18vh;
+    margin: 0;
+    max-width: 40rem;
+  }
+
+  .cabinets {
+    position: static;
+    height: auto;
+    width: 100%;
+    margin: 1.5rem 0 12vh;
+  }
+}
+
 @media (max-width: 860px) {
   .nav {
     display: none;
@@ -629,6 +750,10 @@ body::after {
     align-items: flex-start;
     margin-left: 0;
     margin-right: auto;
+  }
+
+  .cab-grid {
+    gap: 0.55rem;
   }
 
   .reticle {
@@ -650,6 +775,26 @@ body::after {
 @media (max-width: 480px) {
   .ghost-btn {
     padding: 0.45rem 0.7rem;
+  }
+
+  /* tighten chapter gutters so wide display type can't overflow a 320px screen */
+  .chapter {
+    padding-inline: 1.1rem;
+  }
+
+  .copy,
+  .copy-center {
+    max-width: 100%;
+  }
+
+  /* cap the hero so "NEONFALL" fits the narrowest phone without horizontal scroll */
+  .hero-title {
+    font-size: clamp(2.4rem, 15vw, 14rem);
+  }
+
+  .hero-sub,
+  .body {
+    max-width: 100%;
   }
 }
 

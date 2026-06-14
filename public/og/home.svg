@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="80%">
+      <stop offset="0%" stop-color="#1a0f2e"/>
+      <stop offset="100%" stop-color="#0d0717"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#ff2e88" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#ff2e88" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vig" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="55%" stop-color="#000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0.55"/>
+    </linearGradient>
+    <pattern id="scan" width="1" height="3" patternUnits="userSpaceOnUse">
+      <rect width="1" height="1" fill="#fff" opacity="0.04"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <g clip-path="inset(0)"><line x1="-600" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="-480" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="-360" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="-240" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="-120" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="0" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="120" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="240" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="360" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="480" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="600" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="720" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="840" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="960" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="1080" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="1200" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="1320" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="1440" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="1560" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="1680" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="1800" y1="420" x2="600" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.32"/><line x1="0" y1="420" x2="1200" y2="420" stroke="#ff2e88" stroke-width="1.4" opacity="0.35"/><line x1="0" y1="426.1111111111111" x2="1200" y2="426.1111111111111" stroke="#ff2e88" stroke-width="1.4" opacity="0.31"/><line x1="0" y1="444.44444444444446" x2="1200" y2="444.44444444444446" stroke="#ff2e88" stroke-width="1.4" opacity="0.27"/><line x1="0" y1="475" x2="1200" y2="475" stroke="#ff2e88" stroke-width="1.4" opacity="0.22"/><line x1="0" y1="517.7777777777778" x2="1200" y2="517.7777777777778" stroke="#ff2e88" stroke-width="1.4" opacity="0.18"/><line x1="0" y1="572.7777777777778" x2="1200" y2="572.7777777777778" stroke="#ff2e88" stroke-width="1.4" opacity="0.14"/><line x1="0" y1="640" x2="1200" y2="640" stroke="#ff2e88" stroke-width="1.4" opacity="0.10"/></g>
+  <rect width="1200" height="630" fill="url(#vig)"/>
+  <rect width="1200" height="630" fill="url(#scan)"/>
+
+  <!-- NEONFALL glyph mark -->
+  <g transform="translate(96,86)" stroke="#ff2e88" stroke-width="6"
+     stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M0 0 L0 44 M0 0 L28 44 M28 0 L28 44"/>
+  </g>
+  <text x="150" y="120" fill="#f4ecff" font-family="'Chakra Petch',system-ui,sans-serif"
+    font-weight="700" font-size="26" letter-spacing="6">NEONFALL</text>
+
+  <text x="96" y="300" fill="#ff2e88" font-family="'Space Mono',monospace"
+    font-size="26" letter-spacing="8">01 · BOOT SEQUENCE</text>
+  <text x="92" y="420" fill="#f4ecff" font-family="'Chakra Petch',system-ui,sans-serif"
+    font-weight="700" font-size="116" letter-spacing="2">NEONFALL</text>
+  <text x="96" y="478" fill="#8a7da6" font-family="'Sora',system-ui,sans-serif"
+    font-size="30">A machine waking up. Scroll, and the grid powers on.</text>
+
+  <text x="96" y="588" fill="#8a7da6" font-family="'Space Mono',monospace"
+    font-size="20" letter-spacing="4">A SCROLL-DRIVEN THREE.JS ARCADE</text>
+</svg>
