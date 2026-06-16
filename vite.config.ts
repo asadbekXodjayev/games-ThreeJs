@@ -5,12 +5,9 @@ export default defineConfig({
     target: 'es2020',
     rollupOptions: {
       output: {
-        // Split heavy libs so they cache independently of app code and keep
-        // the initial app chunk small (isFast gate).
+        // Split three into its own chunk so it caches independently of app code.
         manualChunks: {
           three: ['three'],
-          gsap: ['gsap'],
-          lenis: ['lenis'],
         },
       },
     },

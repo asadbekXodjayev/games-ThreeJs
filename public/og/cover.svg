@@ -1,45 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="NEONFALL — A Scroll-Driven Arcade">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Ferrari 458 Italia — Car Materials Showcase">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0d0717"/>
-      <stop offset="1" stop-color="#1a0f2e"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e2e2e"/>
+      <stop offset="1" stop-color="#1c1c1c"/>
     </linearGradient>
-    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#ff2e88"/>
-      <stop offset="1" stop-color="#26ffd1"/>
+    <linearGradient id="paint" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff5a4d"/>
+      <stop offset="0.5" stop-color="#e60012"/>
+      <stop offset="1" stop-color="#8f0008"/>
     </linearGradient>
-    <filter id="blur"><feGaussianBlur stdDeviation="9"/></filter>
   </defs>
 
   <rect width="1200" height="630" fill="url(#bg)"/>
 
-  <!-- perspective neon grid -->
-  <g stroke="#ff2e88" stroke-width="1.5" opacity="0.35">
-    <line x1="0" y1="630" x2="600" y2="380"/>
-    <line x1="200" y1="630" x2="600" y2="380"/>
-    <line x1="400" y1="630" x2="600" y2="380"/>
-    <line x1="600" y1="630" x2="600" y2="380"/>
-    <line x1="800" y1="630" x2="600" y2="380"/>
-    <line x1="1000" y1="630" x2="600" y2="380"/>
-    <line x1="1200" y1="630" x2="600" y2="380"/>
-  </g>
-  <g stroke="#26ffd1" stroke-width="1.2" opacity="0.25">
-    <line x1="0" y1="430" x2="1200" y2="430"/>
-    <line x1="60" y1="480" x2="1140" y2="480"/>
-    <line x1="120" y1="540" x2="1080" y2="540"/>
-    <line x1="180" y1="610" x2="1020" y2="610"/>
+  <!-- floor grid -->
+  <g stroke="#ffffff" stroke-opacity="0.10" stroke-width="1.5">
+    <path d="M0 470 L1200 470"/>
+    <path d="M0 520 L1200 520"/>
+    <path d="M0 580 L1200 580"/>
+    <path d="M180 440 L40 630"/>
+    <path d="M420 440 L360 630"/>
+    <path d="M660 440 L660 630"/>
+    <path d="M900 440 L960 630"/>
+    <path d="M1080 440 L1180 630"/>
   </g>
 
-  <!-- glyph mark -->
-  <g transform="translate(96,120)" stroke="#ff2e88" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#blur)" opacity="0.8">
-    <path d="M0 0 L0 96 M0 0 L64 96 M64 0 L64 96"/>
-  </g>
-  <g transform="translate(96,120)" stroke="#f4ecff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="M0 0 L0 96 M0 0 L64 96 M64 0 L64 96"/>
+  <!-- stylised car silhouette -->
+  <g transform="translate(600 360)">
+    <ellipse cx="0" cy="130" rx="320" ry="34" fill="#000000" opacity="0.45"/>
+    <path d="M-300 40 Q-250 -10 -150 -30 Q-70 -78 40 -78 Q150 -78 215 -28 Q300 -18 305 30 Q308 64 270 70 L-265 70 Q-305 66 -300 40 Z" fill="url(#paint)"/>
+    <path d="M-150 -28 Q-70 -64 40 -64 Q120 -64 175 -34 L150 -10 L-120 -10 Z" fill="#101418" opacity="0.85"/>
+    <circle cx="-175" cy="72" r="58" fill="#15171a"/>
+    <circle cx="-175" cy="72" r="30" fill="#cfd3d8"/>
+    <circle cx="180" cy="72" r="58" fill="#15171a"/>
+    <circle cx="180" cy="72" r="30" fill="#cfd3d8"/>
   </g>
 
-  <text x="96" y="320" font-family="'Chakra Petch','Segoe UI',sans-serif" font-size="128" font-weight="700" letter-spacing="4" fill="#f4ecff">NEON<tspan fill="none" stroke="#ff2e88" stroke-width="2">FALL</tspan></text>
-  <text x="100" y="380" font-family="'Space Mono',monospace" font-size="30" letter-spacing="6" fill="#26ffd1">A SCROLL-DRIVEN ARCADE · THREE.JS</text>
+  <!-- type -->
+  <text x="80" y="110" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" letter-spacing="10" fill="#9a9a9a">THREE.JS · CAR MATERIALS</text>
+  <text x="76" y="190" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-weight="700" font-size="92" fill="#f4f4f4">Ferrari 458 <tspan fill="#9a9a9a" font-weight="400">Italia</tspan></text>
+  <text x="80" y="240" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="28" fill="#bdbdbd">Interactive car-paint showcase — orbit, zoom, recolour.</text>
 
-  <rect x="100" y="408" width="380" height="4" fill="url(#glow)"/>
+  <!-- swatches -->
+  <g transform="translate(80 560)">
+    <circle cx="0" cy="0" r="14" fill="#e60012" stroke="#ffffff" stroke-opacity="0.85" stroke-width="2"/>
+    <circle cx="50" cy="0" r="14" fill="#f4f4f4" stroke="#ffffff" stroke-opacity="0.85" stroke-width="2"/>
+    <circle cx="100" cy="0" r="14" fill="#cfe8ff" stroke="#ffffff" stroke-opacity="0.85" stroke-width="2"/>
+  </g>
 </svg>

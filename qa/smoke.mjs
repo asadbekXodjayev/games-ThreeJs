@@ -1,5 +1,6 @@
-// Headless smoke test: boots the built site, captures console/page errors,
-// drives the scroll through every chapter, screenshots each, reports FPS.
+// Headless smoke test: boots the built car showcase, captures console/page
+// errors, confirms the WebGL canvas + model loaded, drives the Body colour
+// picker, screenshots, and reports approximate FPS.
 import { createRequire } from 'module';
 import { mkdirSync } from 'fs';
 
@@ -25,39 +26,35 @@ page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 page.on('requestfailed', (r) => errors.push('REQFAIL: ' + r.url() + ' ' + (r.failure()?.errorText || '')));
 
 await page.goto(BASE + '/', { waitUntil: 'networkidle2', timeout: 30000 });
-await new Promise((r) => setTimeout(r, 2500)); // let loader clear + intro play
 
-// confirm a WebGL canvas exists and has drawn
+// the loader overlay only hides inside GLTFLoader's success callback — so this
+// proves the Draco model parsed and every material/wheel mapping ran.
+let modelLoaded = true;
+try {
+  await page.waitForSelector('#loader.is-hidden', { timeout: 25000 });
+} catch {
+  modelLoaded = false;
+  errors.push('MODEL: loader never hid — ferrari.glb failed to load/parse');
+}
+await new Promise((r) => setTimeout(r, 1200));
+
+// confirm a WebGL canvas exists
 const canvasInfo = await page.evaluate(() => {
-  const c = document.querySelector('#app canvas');
+  const c = document.querySelector('#container canvas');
   if (!c) return { ok: false };
   const gl = c.getContext('webgl2') || c.getContext('webgl');
   return { ok: !!c, w: c.width, h: c.height, gl: !!gl };
 });
+if (!canvasInfo.ok || !canvasInfo.gl) errors.push('CANVAS: no WebGL canvas rendered');
+await page.screenshot({ path: `${OUT}/car-default.png` });
 
-// scroll through the page in steps, screenshot each chapter
-const total = await page.evaluate(() => document.body.scrollHeight - window.innerHeight);
-const steps = 6;
-for (let i = 0; i < steps; i++) {
-  const y = Math.round((total * i) / (steps - 1));
-  await page.evaluate((yy) => window.scrollTo({ top: yy, behavior: 'instant' }), y);
-  await new Promise((r) => setTimeout(r, 900));
-  await page.screenshot({ path: `${OUT}/chapter-${i}.png` });
-}
-
-// drive the arena a little (pointer sweep) to exercise the mini-game path
-await page.evaluate((yy) => window.scrollTo({ top: yy, behavior: 'instant' }), Math.round(total * 0.8));
-await new Promise((r) => setTimeout(r, 600));
-for (let i = 0; i < 8; i++) {
-  await page.mouse.move(600 + Math.sin(i) * 300, 450 + Math.cos(i) * 200);
-  await new Promise((r) => setTimeout(r, 120));
-}
-await page.screenshot({ path: `${OUT}/arena-play.png` });
-
-// the /about overlay
-await page.goto(BASE + '/about', { waitUntil: 'networkidle2', timeout: 30000 });
-await new Promise((r) => setTimeout(r, 1200));
-await page.screenshot({ path: `${OUT}/about.png` });
+// drive the Body colour picker → confirm the input handler runs without error
+await page.$eval('#body-color', (el) => {
+  el.value = '#1e64ff';
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+});
+await new Promise((r) => setTimeout(r, 700));
+await page.screenshot({ path: `${OUT}/car-recolor.png` });
 
 // crude FPS sample over 2s
 const fps = await page.evaluate(() => new Promise((res) => {
@@ -69,6 +66,7 @@ const fps = await page.evaluate(() => new Promise((res) => {
 await browser.close();
 
 console.log('canvas:', JSON.stringify(canvasInfo));
+console.log('model loaded:', modelLoaded);
 console.log('approx FPS (headless swiftshader):', fps);
 console.log('errors:', errors.length);
 for (const e of errors) console.log('  -', e);

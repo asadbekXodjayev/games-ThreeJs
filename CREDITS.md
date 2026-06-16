@@ -1,62 +1,34 @@
-# CREDITS — NEONFALL
+# CREDITS — Ferrari car-materials showcase
 
 ## 3D content
 
-All 3D **geometry** is procedural, authored in code with Three.js primitives —
-no downloaded models, HDRIs, or photogrammetry. The only bitmap textures are the
-user's own game screenshots (see "Raster imagery" below).
-
 | Asset | Source | License |
 |---|---|---|
-| Grid floor, hub portals, Neon Spire, Undergrid pylons, arena ship + orbs | Procedural — `src/three/arcade.ts`, `src/three/worlds.ts` | Original (this repo) |
-| Neon reflections / lighting | Three.js lights + emissive materials + `UnrealBloomPass` | Three.js (MIT) |
-| Grain overlay | Inline SVG `feTurbulence` fractal noise (CSS data URI) | Original (this repo) |
-| Favicon | Inline SVG, hand-authored | Original (this repo) |
+| `public/models/ferrari.glb` | Ferrari 458 Italia model by [vicent091036](https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6), as distributed in the [three.js examples](https://github.com/mrdoob/three.js/tree/master/examples/models/gltf) | See model page / three.js examples |
+| `public/models/ferrari_ao.png` | Baked ambient-occlusion contact shadow, from the three.js examples | Three.js (MIT) |
+| `public/textures/venice_sunset_1k.hdr` | Equirectangular HDR environment, from the three.js examples (originally [HDRI Haven / Poly Haven](https://polyhaven.com), CC0) | CC0 |
+| `public/draco/gltf/*` | Draco decoder (`draco_decoder.js/.wasm`, `draco_wasm_wrapper.js`), copied from the `three` npm package | Apache-2.0 (Google Draco) |
+| Scene setup, materials, lighting, controls | `src/main.ts` — ported from the three.js `webgl_materials_car` example | Three.js (MIT) |
+| Favicon, `public/og/cover.svg` | Inline / hand-authored SVG | Original (this repo) |
 
-## Raster imagery (isImagesUsed)
-
-All raster imagery is the **user's own work** — screenshots of web apps the user
-built — reused here with permission as arcade "cabinet" key-art. Sourced from
-`../threeJs/public/previews/`, reframed to a 16:10 crop and re-encoded to WebP
-(headless-Chrome canvas encoder, `scripts/webp.mjs`). No third-party stock.
-
-| Asset | Used as | Source | License |
-|---|---|---|---|
-| `public/img/imposter.webp` | DOM cabinet card + hub portal #3 texture | User's "Imposter" app screenshot | Owned by user |
-| `public/img/type-game.webp` | DOM cabinet card + hub portal #2 texture | User's "Typing Test" app screenshot | Owned by user |
-| `public/img/chess-bot.webp` | DOM cabinet card + hub portal #1 texture | User's "Chess vs AI" app screenshot | Owned by user |
-| `public/img/game-store.webp` | DOM cabinet card | User's "PC Engine" store screenshot | Owned by user |
-| `public/img/tv-app.webp` | DOM cabinet card | User's "S Play" TV-UI screenshot | Owned by user |
-| `public/img/*.jpg` | Fallback / source rasters | Same originals (copied) | Owned by user |
-| `public/og/{home,worlds,level-01,level-02,arena,about}.svg` | Per-slug 1200×630 OG cards | Self-generated, `scripts/og-cards.mjs` | Original (this repo) |
-| `public/og/cover.svg` | Legacy OG cover | Inline SVG, hand-authored | Original (this repo) |
-
-Where the imagery appears:
-- **DOM gallery** — a scroll-revealed, lazy-loaded (`loading="lazy"`), responsive
-  WebP cabinet grid in the World Hub chapter (`index.html` `.cabinets`).
-- **3D texture** — the three WebP key-art images are mapped (via
-  `THREE.TextureLoader`) onto emissive billboard planes framed inside the hub
-  portal rings (`src/three/worlds.ts`), loaded lazily when the hub first shows.
+The implementation is a port of the official three.js example
+[`webgl_materials_car`](https://threejs.org/examples/#webgl_materials_car).
 
 ## Fonts (Google Fonts — Open Font License)
 
 | Font | Role | License |
 |---|---|---|
-| [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) | Display | SIL Open Font License 1.1 |
-| [Sora](https://fonts.google.com/specimen/Sora) | Body | SIL Open Font License 1.1 |
-| [Space Mono](https://fonts.google.com/specimen/Space+Mono) | Mono / telemetry | SIL Open Font License 1.1 |
+| [Sora](https://fonts.google.com/specimen/Sora) | UI / display | SIL Open Font License 1.1 |
+| [Space Mono](https://fonts.google.com/specimen/Space+Mono) | Mono / labels | SIL Open Font License 1.1 |
 
 ## Libraries
 
 | Library | License |
 |---|---|
 | [three](https://github.com/mrdoob/three.js) | MIT |
-| [gsap](https://github.com/greensock/GSAP) | GreenSock standard "no charge" license |
-| [lenis](https://github.com/darkroomengineering/lenis) | MIT |
 | [vite](https://github.com/vitejs/vite), [typescript](https://github.com/microsoft/TypeScript) | MIT / Apache-2.0 |
 | [puppeteer-core](https://github.com/puppeteer/puppeteer) (dev/QA only) | Apache-2.0 |
 
 ## Copy
 
-All on-screen copy is original, written for this project in an arcade voice.
-The leaderboard names and scores are fictional.
+All on-screen copy is original, written for this project.
