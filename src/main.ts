@@ -2,57 +2,64 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 import './style.css';
+import { createGround } from './world/ground';
+import { SkyController } from './world/sky';
+import { Rain } from './world/weather';
+import { Obstacles } from './world/obstacles';
 
 /**
- * Ferrari 458 Italia — a *drivable* car-paint showcase. The model + materials
- * are the three.js `webgl_materials_car` example; on top of that sits an arcade
- * driving model:
+ * Open-world drivable Ferrari. The car + car-paint materials come from the
+ * three.js `webgl_materials_car` example; everything else is a lightweight
+ * open world built for FPS:
  *
- *  - arrow keys / WASD drive (↑ throttle, ↓ brake→reverse, ←→ steer)
- *  - throttle release coasts to a stop via rolling-resistance + drag (never
- *    glides forever)
- *  - steering authority scales with speed (no turning at a standstill, full
- *    authority by ~35% top speed, stable at the top) — "arcade-grippy"
- *  - wheels spin from real speed and the front pair visibly steers
- *  - chase camera follows the car; press C to switch to free OrbitControls
- *  - prefers-reduced-motion keeps driving but drops the cosmetic body lean
+ *  - canvas-textured terrain (no image asset), open in all directions
+ *  - automatic day↔night sky (sun, moon, stars, drifting clouds) + rain toggle
+ *  - bounce/launch obstacles (trampolines + ramps) with a car jump/air model
+ *  - cheap glass (no transmission pass), sky-derived lighting (no HDR), and
+ *    adaptive pixel-ratio so weak GPUs stay smooth
  */
 
 /* ---------------------------- handling tuning ---------------------------- */
-const MAX_SPEED = 16;      // units/s forward
-const MAX_REVERSE = 5;     // units/s backward
-const ACCEL = 14;          // units/s² under throttle
-const BRAKE = 30;          // units/s² when braking a forward roll
-const ROLL_RESIST = 5;     // constant coast deceleration (units/s²)
-const DRAG = 0.5;          // speed-proportional coast deceleration
-const STOP_EPS = 0.12;     // below this, snap to a dead stop
-const TURN_RATE = 2.4;     // max yaw rate (rad/s)
-const TURN_RAMP = 0.35;    // fraction of MAX_SPEED for full steer authority
-const STEER_DIR = -1;      // sign so ← turns left / → turns right
-const MAX_WHEEL_STEER = 0.5; // visual front-wheel turn (rad)
-const WHEEL_RADIUS = 0.34; // for rolling-spin rate
-const BOUND = 38;          // soft play-area half-extent
+const MAX_SPEED = 16;
+const MAX_REVERSE = 5;
+const ACCEL = 14;
+const BRAKE = 30;
+const ROLL_RESIST = 5;
+const DRAG = 0.5;
+const STOP_EPS = 0.12;
+const TURN_RATE = 2.4;
+const TURN_RAMP = 0.35;
+const STEER_DIR = -1;
+const MAX_WHEEL_STEER = 0.5;
+const WHEEL_RADIUS = 0.34;
+const BOUND = 2800;        // open-world play half-extent
+
+/* ---------------------------- jump physics ------------------------------ */
+const GRAVITY = -30;
+const BOUNCE = 17;         // trampoline launch speed
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const _day = new THREE.Color(0x9fb4c8);
+const _night = new THREE.Color(0x0a1020);
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
   if (!el) throw new Error(`missing #${id}`);
   return el as T;
 };
-
-const damp = (current: number, target: number, lambda: number, dt: number): number =>
-  THREE.MathUtils.lerp(current, target, 1 - Math.exp(-lambda * dt));
+const damp = (a: number, b: number, lambda: number, dt: number): number =>
+  THREE.MathUtils.lerp(a, b, 1 - Math.exp(-lambda * dt));
 
 function boot(): void {
   const container = $('container');
 
   /* ----------------------------- renderer ---------------------------- */
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const maxDpr = Math.min(window.devicePixelRatio, 2);
+  let dpr = maxDpr;
+  renderer.setPixelRatio(dpr);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.85;
@@ -60,46 +67,38 @@ function boot(): void {
   container.appendChild(renderer.domElement);
 
   /* ------------------------------ camera ----------------------------- */
-  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.set(4.25, 1.4, -4.5);
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 30000);
+  camera.position.set(8, 5, 8);
 
-  // free-orbit mode (toggled with C); disabled while the chase cam drives
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   controls.minDistance = 3;
-  controls.maxDistance = 12;
-  controls.maxPolarAngle = THREE.MathUtils.degToRad(89);
+  controls.maxDistance = 20;
+  controls.maxPolarAngle = THREE.MathUtils.degToRad(88);
   controls.enabled = false;
   let mode: 'chase' | 'orbit' = 'chase';
 
   /* ------------------------------ scene ------------------------------ */
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x333333);
-  scene.fog = new THREE.Fog(0x333333, 14, 26);
+  scene.fog = new THREE.Fog(0x9fb4c8, 250, 1500);
 
-  const env = new RGBELoader().load('/textures/venice_sunset_1k.hdr', () => {
-    env.mapping = THREE.EquirectangularReflectionMapping;
-  });
-  scene.environment = env;
-
-  // a big static ground grid the car drives across
-  const grid = new THREE.GridHelper(160, 160, 0xffffff, 0xffffff);
-  const gridMat = grid.material as THREE.LineBasicMaterial;
-  gridMat.opacity = 0.18;
-  gridMat.depthWrite = false;
-  gridMat.transparent = true;
-  scene.add(grid);
+  const sky = new SkyController(scene, renderer);
+  const ground = createGround(renderer.capabilities.getMaxAnisotropy());
+  scene.add(ground.mesh);
+  const obstacles = new Obstacles(scene);
+  const rain = new Rain(scene);
 
   /* ---------------------------- materials ---------------------------- */
   const bodyMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xff0000, metalness: 1.0, roughness: 0.5, clearcoat: 1.0, clearcoatRoughness: 0.03,
+    color: 0xff2222, metalness: 1.0, roughness: 0.5, clearcoat: 1.0, clearcoatRoughness: 0.03,
   });
   const detailsMaterial = new THREE.MeshStandardMaterial({
     color: 0xffffff, metalness: 1.0, roughness: 0.5,
   });
-  const glassMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, metalness: 0.25, roughness: 0, transmission: 1.0,
+  // cheap glass: tinted + glossy, NO transmission pass (the old lag source)
+  const glassMaterial = new THREE.MeshStandardMaterial({
+    color: 0x223040, metalness: 0.1, roughness: 0.08, transparent: true, opacity: 0.55,
   });
 
   bindColor('body-color', bodyMaterial);
@@ -107,32 +106,27 @@ function boot(): void {
   bindColor('glass-color', glassMaterial);
 
   /* ------------------------------ car rig ---------------------------- */
-  // rig: world position + heading (yaw). lean: cosmetic roll/pitch. car: model.
-  const rig = new THREE.Group();
-  const lean = new THREE.Group();
+  const rig = new THREE.Group();   // world position (x, carY, z) + heading
+  const lean = new THREE.Group();  // cosmetic roll / pitch
   rig.add(lean);
   scene.add(rig);
 
   const frontWheels: THREE.Object3D[] = [];
   const rearWheels: THREE.Object3D[] = [];
-  let forwardZ = 1; // sign of the model's local forward axis
+  let forwardZ = 1;
 
-  const shadow = new THREE.TextureLoader().load('/models/ferrari_ao.png');
-
-  const dracoLoader = new DRACOLoader();
-  dracoLoader.setDecoderPath('/draco/gltf/');
+  const shadowTex = new THREE.TextureLoader().load('/models/ferrari_ao.png');
+  const draco = new DRACOLoader();
+  draco.setDecoderPath('/draco/gltf/');
   const loader = new GLTFLoader();
-  loader.setDRACOLoader(dracoLoader);
+  loader.setDRACOLoader(draco);
 
   loader.load(
     '/models/ferrari.glb',
     (gltf) => {
       const car = gltf.scene.children[0];
-
       applyMaterial(car, 'body', bodyMaterial);
-      for (const rim of ['rim_fl', 'rim_fr', 'rim_rr', 'rim_rl', 'trim']) {
-        applyMaterial(car, rim, detailsMaterial);
-      }
+      for (const rim of ['rim_fl', 'rim_fr', 'rim_rr', 'rim_rl', 'trim']) applyMaterial(car, rim, detailsMaterial);
       applyMaterial(car, 'glass', glassMaterial);
 
       const fl = car.getObjectByName('wheel_fl');
@@ -141,19 +135,13 @@ function boot(): void {
       const rr = car.getObjectByName('wheel_rr');
       for (const w of [fl, fr]) if (w) { w.rotation.order = 'YXZ'; frontWheels.push(w); }
       for (const w of [rl, rr]) if (w) rearWheels.push(w);
-
-      // derive which local Z is "forward" from front-vs-rear wheel placement
       if (fl && fr && rl && rr) {
-        const frontZ = (fl.position.z + fr.position.z) / 2;
-        const rearZ = (rl.position.z + rr.position.z) / 2;
-        forwardZ = Math.sign(frontZ - rearZ) || 1;
+        forwardZ = Math.sign((fl.position.z + fr.position.z) / 2 - (rl.position.z + rr.position.z) / 2) || 1;
       }
 
       const shadowMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4),
-        new THREE.MeshBasicMaterial({
-          map: shadow, blending: THREE.MultiplyBlending, toneMapped: false, transparent: true,
-        }),
+        new THREE.MeshBasicMaterial({ map: shadowTex, blending: THREE.MultiplyBlending, toneMapped: false, transparent: true }),
       );
       shadowMesh.rotation.x = -Math.PI / 2;
       shadowMesh.renderOrder = 2;
@@ -163,10 +151,7 @@ function boot(): void {
       $('loader').classList.add('is-hidden');
     },
     undefined,
-    (err) => {
-      console.error('Failed to load ferrari.glb', err);
-      $('loader-text').textContent = 'Failed to load the car model.';
-    },
+    (err) => { console.error('Failed to load ferrari.glb', err); $('loader-text').textContent = 'Failed to load the car model.'; },
   );
 
   /* ------------------------------ input ------------------------------ */
@@ -186,30 +171,42 @@ function boot(): void {
           $('cam-mode').textContent = mode === 'chase' ? 'CHASE' : 'ORBIT';
         }
         break;
+      case 'r': case 'R':
+        if (down) $('rain-mode').textContent = rain.toggle() ? 'ON' : 'OFF';
+        break;
       default: return;
     }
     if (e.key.startsWith('Arrow')) e.preventDefault();
   }
 
   /* --------------------------- car state ----------------------------- */
-  let speed = 0;     // signed forward speed
-  let heading = 0;   // yaw (rad)
-  let wheelSpin = 0; // accumulated rolling rotation
+  let speed = 0, heading = 0, wheelSpin = 0;
+  let carY = 0, vy = 0, grounded = true, rampLaunch = 0;
   const pos = new THREE.Vector3();
   const _camTarget = new THREE.Vector3();
   const _look = new THREE.Vector3();
-  const _orbitTarget = new THREE.Vector3();
+  const _orbit = new THREE.Vector3();
 
-  // expose minimal state for the headless QA harness
-  (window as unknown as { __carState: () => object }).__carState =
-    () => ({
-      speed, heading, x: pos.x, z: pos.z, mode,
-      steer: (keys.right ? 1 : 0) - (keys.left ? 1 : 0),
-      throttle: (keys.up ? 1 : 0) - (keys.down ? 1 : 0),
-    });
+  (window as unknown as { __carState: () => object }).__carState = () => ({
+    speed, heading, x: pos.x, z: pos.z, y: carY, vy, grounded, mode, rain: rain.active,
+    steer: (keys.right ? 1 : 0) - (keys.left ? 1 : 0),
+    throttle: (keys.up ? 1 : 0) - (keys.down ? 1 : 0),
+  });
+
+  /* --------------------------- adaptive dpr -------------------------- */
+  let fpsAccum = 0, fpsFrames = 0;
+  function adaptDpr(dt: number): void {
+    fpsAccum += dt; fpsFrames++;
+    if (fpsAccum < 1) return;
+    const fps = fpsFrames / fpsAccum;
+    fpsAccum = 0; fpsFrames = 0;
+    if (fps < 45 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.25); renderer.setPixelRatio(dpr); }
+    else if (fps > 58 && dpr < maxDpr) { dpr = Math.min(maxDpr, dpr + 0.25); renderer.setPixelRatio(dpr); }
+  }
 
   const clock = new THREE.Clock();
   const speedEl = $('speed-val');
+  const skyEl = $('sky-label');
 
   /* ------------------------------- loop ------------------------------ */
   function animate(): void {
@@ -218,25 +215,21 @@ function boot(): void {
     const throttle = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
     const steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
 
-    /* longitudinal: accelerate, brake/reverse, or coast to a stop */
-    if (throttle > 0) {
-      speed += ACCEL * dt;
-    } else if (throttle < 0) {
-      speed -= (speed > 0 ? BRAKE : ACCEL * 0.6) * dt; // brake first, then reverse
-    } else {
-      const decel = (ROLL_RESIST + DRAG * Math.abs(speed)) * dt;
-      if (Math.abs(speed) <= decel || Math.abs(speed) < STOP_EPS) speed = 0;
-      else speed -= Math.sign(speed) * decel;
+    /* longitudinal: accelerate / brake-reverse / coast to a stop */
+    if (throttle > 0) speed += ACCEL * dt;
+    else if (throttle < 0) speed -= (speed > 0 ? BRAKE : ACCEL * 0.6) * dt;
+    else {
+      const d = (ROLL_RESIST + DRAG * Math.abs(speed)) * dt;
+      if (Math.abs(speed) <= d || Math.abs(speed) < STOP_EPS) speed = 0;
+      else speed -= Math.sign(speed) * d;
     }
     speed = THREE.MathUtils.clamp(speed, -MAX_REVERSE, MAX_SPEED);
 
     /* steering: authority ramps with speed, flips in reverse */
     const speedFrac = Math.min(Math.abs(speed) / (MAX_SPEED * TURN_RAMP), 1);
-    if (speed !== 0) {
-      heading += STEER_DIR * steer * TURN_RATE * speedFrac * Math.sign(speed) * dt;
-    }
+    if (speed !== 0) heading += STEER_DIR * steer * TURN_RATE * speedFrac * Math.sign(speed) * dt;
 
-    /* integrate position along the car's forward vector */
+    /* horizontal integration */
     const fwdX = forwardZ * Math.sin(heading);
     const fwdZ = forwardZ * Math.cos(heading);
     pos.x += fwdX * speed * dt;
@@ -244,7 +237,30 @@ function boot(): void {
     if (Math.abs(pos.x) > BOUND) { pos.x = Math.sign(pos.x) * BOUND; speed *= 0.4; }
     if (Math.abs(pos.z) > BOUND) { pos.z = Math.sign(pos.z) * BOUND; speed *= 0.4; }
 
-    rig.position.set(pos.x, 0, pos.z);
+    /* vertical: ramps glue + launch, trampolines bounce, gravity in air */
+    const surf = obstacles.sampleHeight(pos.x, pos.z);
+    if (grounded) {
+      if (surf >= carY - 0.5) {
+        rampLaunch = THREE.MathUtils.clamp((surf - carY) / dt, 0, 30);
+        carY = surf;
+        vy = 0;
+        if (obstacles.trampolineAt(pos.x, pos.z)) { vy = BOUNCE; grounded = false; }
+      } else {
+        grounded = false;                                  // drove off a crest
+        vy = rampLaunch + Math.abs(speed) * 0.15;
+      }
+    }
+    if (!grounded) {
+      vy += GRAVITY * dt;
+      carY += vy * dt;
+      if (carY <= surf) {
+        carY = surf;
+        if (obstacles.trampolineAt(pos.x, pos.z) && vy < -1) vy = BOUNCE;
+        else { vy = 0; grounded = true; rampLaunch = 0; }
+      }
+    }
+
+    rig.position.set(pos.x, carY, pos.z);
     rig.rotation.y = heading;
 
     /* wheels: roll with speed, front pair steers */
@@ -252,30 +268,40 @@ function boot(): void {
     for (const w of rearWheels) w.rotation.x = wheelSpin;
     for (const w of frontWheels) { w.rotation.x = wheelSpin; w.rotation.y = steer * MAX_WHEEL_STEER; }
 
-    /* cosmetic body lean / squat (skipped under reduced-motion) */
+    /* cosmetic lean / squat / air pitch */
     if (!REDUCED) {
       const targetRoll = -steer * speedFrac * 0.06;
-      const targetPitch = (throttle > 0 ? -0.012 : throttle < 0 ? 0.02 : 0) * (0.4 + speedFrac);
+      const targetPitch = !grounded
+        ? -THREE.MathUtils.clamp(vy * 0.025, -0.4, 0.4)
+        : (-Math.min(rampLaunch * 0.05, 0.3) + (throttle > 0 ? -0.012 : throttle < 0 ? 0.02 : 0) * (0.4 + speedFrac));
       lean.rotation.z = damp(lean.rotation.z, targetRoll, 6, dt);
       lean.rotation.x = damp(lean.rotation.x, targetPitch, 6, dt);
     }
 
+    /* world systems */
+    sky.update(dt);
+    obstacles.update(dt);
+    rain.update(dt, pos);
+    (scene.fog as THREE.Fog).color.copy(_night).lerp(_day, sky.dayFactor);
+    scene.background = (scene.fog as THREE.Fog).color;
+
     /* camera */
     if (mode === 'chase') {
-      _camTarget.set(pos.x - fwdX * 7, 3.2, pos.z - fwdZ * 7);
-      const k = REDUCED ? 1 : 1 - Math.exp(-3 * dt);
-      camera.position.lerp(_camTarget, k);
-      _look.set(pos.x + fwdX * 2, 0.6, pos.z + fwdZ * 2);
+      _camTarget.set(pos.x - fwdX * 7, carY + 3.2, pos.z - fwdZ * 7);
+      camera.position.lerp(_camTarget, REDUCED ? 1 : 1 - Math.exp(-3 * dt));
+      _look.set(pos.x + fwdX * 2, carY + 0.6, pos.z + fwdZ * 2);
       camera.lookAt(_look);
     } else {
-      _orbitTarget.set(pos.x, 0.5, pos.z);
-      controls.target.lerp(_orbitTarget, 0.2);
+      _orbit.set(pos.x, carY + 0.5, pos.z);
+      controls.target.lerp(_orbit, 0.2);
       controls.update();
     }
 
-    /* speedometer (flavour km/h) */
+    /* HUD */
     speedEl.textContent = String(Math.round((Math.abs(speed) / MAX_SPEED) * 220)).padStart(3, '0');
+    skyEl.textContent = sky.label;
 
+    adaptDpr(dt);
     renderer.render(scene, camera);
   }
 
@@ -287,13 +313,11 @@ function boot(): void {
   });
 }
 
-/** Assign a material to a named mesh inside the loaded car, if present. */
 function applyMaterial(root: THREE.Object3D, name: string, material: THREE.Material): void {
   const node = root.getObjectByName(name);
   if (node && (node as THREE.Mesh).isMesh) (node as THREE.Mesh).material = material;
 }
 
-/** Wire a native <input type="color"> to a material's colour. */
 function bindColor(id: string, material: { color: THREE.Color }): void {
   const input = $<HTMLInputElement>(id);
   material.color.set(input.value);

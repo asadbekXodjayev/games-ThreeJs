@@ -1,25 +1,31 @@
-# Ferrari 458 Italia — car-materials showcase
+# Ferrari 458 Italia — open-world drive
 
-An interactive 3D car-paint showcase built with **Three.js** — a faithful port of
-the official [`webgl_materials_car`](https://threejs.org/examples/#webgl_materials_car)
-example, packaged as a Vite + TypeScript app. Orbit a Ferrari 458 Italia on a
-turntable, watch the clearcoat catch an HDR environment, and retint the body,
-details, and glass live.
+An interactive 3D **open-world driving** experience built with **Three.js**. Drive a
+Ferrari 458 Italia across canvas-textured terrain under an automatic day↔night sky,
+hit trampolines and ramps to launch into the air, and toggle rain. The car +
+car-paint materials come from the official
+[`webgl_materials_car`](https://threejs.org/examples/#webgl_materials_car) example.
+
+## Controls
+
+`↑↓` drive / brake-reverse · `←→` steer · `C` chase-cam ⇄ free orbit · `R` rain.
+Trampolines bounce you up; ramps launch you.
 
 ## What's on screen
 
-- **Draco-compressed GLB** (`ferrari.glb`) loaded via `GLTFLoader` + `DRACOLoader`,
-  with the Draco decoder served locally from `/public/draco/` (no CDN dependency).
-- **HDR environment** (`venice_sunset_1k.hdr`) drives the reflections; ACES
-  filmic tone mapping at exposure 0.85.
-- **Car-paint materials:** `MeshPhysicalMaterial` clearcoat body, metallic detail
-  trim/rims, and transmission glass.
-- **Motion:** spinning wheels + a scrolling grid sell the turntable; `OrbitControls`
-  (with damping) let you orbit and zoom. `prefers-reduced-motion` freezes the
-  wheel/grid animation.
-- **Live configurator:** three native colour pickers (Body / Details / Glass) retint
-  the materials in real time.
-- **Baked AO contact shadow** under the car (`ferrari_ao.png`).
+- **Drivable car:** arcade handling — throttle, coast-to-stop drag, speed-scaled
+  steering, spinning + steering wheels, body lean, and a jump/air model with gravity.
+- **Open world:** big plane with a procedurally drawn **`CanvasTexture`** terrain
+  (no image asset). Trampolines + ramps as obstacles. No trees or buildings.
+- **The sky is the only "real" thing:** `THREE.Sky` sun + atmosphere on a slow
+  day↔night cycle, a moon, a `Points` star field, drifting cloud sprites, and a
+  `Points` rain system (toggle with `R`). Lighting + reflections are derived from
+  the sky — **no HDR download**.
+- **Built for FPS:** cheap glass (no transmission pass), throttled PMREM env,
+  particle `Points`, and adaptive pixel-ratio.
+- **Live configurator:** three native colour pickers (Body / Details / Glass).
+- **Draco-compressed GLB** loaded via `GLTFLoader` + `DRACOLoader`, decoder served
+  locally from `/public/draco/`.
 
 ## Run it
 
