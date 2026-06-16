@@ -32,10 +32,16 @@
 
   <!-- masthead -->
   <header class="masthead">
-    <p class="eyebrow">THREE.JS · CAR MATERIALS</p>
+    <p class="eyebrow">THREE.JS · DRIVABLE CAR</p>
     <h1 class="title">Ferrari 458 <span>Italia</span></h1>
-    <p class="hint">Drag to orbit · scroll to zoom</p>
+    <p class="hint">↑↓ drive · ←→ steer · <b>C</b> camera (<span id="cam-mode">CHASE</span>)</p>
   </header>
+
+  <!-- speedometer -->
+  <div class="speedo" aria-hidden="true">
+    <span class="speedo-val" id="speed-val">000</span>
+    <span class="speedo-unit">KM/H</span>
+  </div>
 
   <!-- live material configurator -->
   <section class="dock" aria-label="Car paint configurator">

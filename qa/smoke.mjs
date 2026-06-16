@@ -56,6 +56,22 @@ await page.$eval('#body-color', (el) => {
 await new Promise((r) => setTimeout(r, 700));
 await page.screenshot({ path: `${OUT}/car-recolor.png` });
 
+// driving regression: throttle must accelerate, and releasing it must coast the
+// car all the way to a dead stop (the "never stops" bug fix). Headless rAF runs
+// at ~1 fps under SwiftShader, so poll for a frame rather than waiting a fixed
+// time (a fixed wait can capture zero simulated frames).
+const carSpeed = async () => (await page.evaluate(() => window.__carState())).speed;
+const tick = (ms) => new Promise((r) => setTimeout(r, ms));
+
+await page.keyboard.down('ArrowUp');
+let movingSpeed = 0;
+for (let i = 0; i < 20; i++) { await tick(300); movingSpeed = await carSpeed(); if (movingSpeed > 0.3) break; }
+if (!(movingSpeed > 0)) errors.push('DRIVE: throttle did not accelerate the car');
+await page.keyboard.up('ArrowUp');
+let restSpeed = movingSpeed;
+for (let i = 0; i < 60; i++) { await tick(300); restSpeed = await carSpeed(); if (restSpeed === 0) break; }
+if (restSpeed !== 0) errors.push(`DRIVE: car never coasted to a stop (speed=${restSpeed})`);
+
 // crude FPS sample over 2s
 const fps = await page.evaluate(() => new Promise((res) => {
   let n = 0; const t0 = performance.now();
